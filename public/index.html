@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIS 接口方言冲突检测器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      text-align: center;
+      color: white;
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    .subtitle {
+      font-size: 1.2rem;
+      opacity: 0.9;
+      margin-bottom: 2rem;
+    }
+    .nav {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 2rem;
+    }
+    .nav-item {
+      background: rgba(255,255,255,0.2);
+      padding: 1rem 2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      color: white;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .nav-item:hover {
+      background: rgba(255,255,255,0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .nav-item.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .status {
+      margin-top: 2rem;
+      padding: 1rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .status.error {
+      background: rgba(255,100,100,0.3);
+    }
+    .status.success {
+      background: rgba(100,255,100,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>HIS 接口方言冲突检测器</h1>
+    <p class="subtitle">字段血缘可视化 - 数据冲突分析平台</p>
+
+    <div class="nav">
+      <a href="/lineage.html" class="nav-item" id="nav-lineage">血缘图</a>
+      <a href="/overview.html" class="nav-item" id="nav-overview">数据总览</a>
+    </div>
+
+    <div class="status" id="status">正在检查服务状态...</div>
+
+    <script>
+      async function checkStatus() {
+        const statusEl = document.getElementById('status');
+        try {
+          const response = await fetch('/api/health');
+          if (response.ok) {
+            const data = await response.json();
+            statusEl.className = 'status success';
+            statusEl.innerHTML = `
+              <strong>服务状态: 正常</strong><br>
+              版本: ${data.version}<br>
+              时间: ${new Date(data.timestamp).toLocaleString()}
+            `;
+            checkDataAvailability();
+          } else {
+            throw new Error('服务异常');
+          }
+        } catch (error) {
+          statusEl.className = 'status error';
+          statusEl.innerHTML = `
+            <strong>服务状态: 异常</strong><br>
+            请先运行 analyze 命令生成数据
+          `;
+          document.querySelectorAll('.nav-item').forEach(el => {
+            el.classList.add('disabled');
+          });
+        }
+      }
+
+      async function checkDataAvailability() {
+        try {
+          const response = await fetch('/api/conflicts');
+          const navLineage = document.getElementById('nav-lineage');
+          const navOverview = document.getElementById('nav-overview');
+
+          if (!response.ok) {
+            navLineage.classList.add('disabled');
+            navOverview.classList.add('disabled');
+          }
+        } catch (error) {
+          console.error('检查数据可用性失败:', error);
+        }
+      }
+
+      checkStatus();
+    </script>
+  </div>
+</body>
+</html>

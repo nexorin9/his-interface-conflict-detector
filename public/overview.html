@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据总览 - HIS 接口方言冲突检测器</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+    }
+    .header {
+      background: #16213e;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #0f3460;
+    }
+    .header h1 {
+      font-size: 1.3rem;
+      color: #e94560;
+    }
+    .header-nav {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+    .header-nav a {
+      color: #eee;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .header-nav a:hover {
+      background: #0f3460;
+    }
+    .header-nav a.active {
+      background: #e94560;
+    }
+    .content {
+      padding: 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .page-title {
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+      color: #eee;
+    }
+    .page-title span {
+      color: #e94560;
+    }
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .kpi-card {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.5rem;
+      border: 1px solid #0f3460;
+      text-align: center;
+    }
+    .kpi-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: #4a90d9;
+      margin-bottom: 0.5rem;
+    }
+    .kpi-value.critical { color: #e94560; }
+    .kpi-value.warning { color: #f39c12; }
+    .kpi-value.info { color: #27ae60; }
+    .kpi-label {
+      font-size: 0.9rem;
+      color: #888;
+    }
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 900px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .chart-card {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.5rem;
+      border: 1px solid #0f3460;
+    }
+    .chart-title {
+      font-size: 1rem;
+      color: #eee;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #0f3460;
+    }
+    .chart-container {
+      width: 100%;
+      height: 280px;
+    }
+    /* Quick Links */
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .quick-link {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.2rem 1.5rem;
+      border: 1px solid #0f3460;
+      text-decoration: none;
+      color: #eee;
+      transition: all 0.2s;
+    }
+    .quick-link:hover {
+      background: #0f3460;
+      transform: translateY(-2px);
+      border-color: #e94560;
+    }
+    .quick-link-icon {
+      font-size: 1.8rem;
+    }
+    .quick-link-text h3 {
+      font-size: 1rem;
+      margin-bottom: 0.3rem;
+    }
+    .quick-link-text p {
+      font-size: 0.8rem;
+      color: #888;
+    }
+    /* No Data */
+    .no-data {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #888;
+    }
+    .no-data-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+    .no-data p {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .no-data-hint {
+      font-size: 0.85rem;
+      color: #666;
+    }
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #888;
+    }
+    .loading-spinner {
+      font-size: 2rem;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    /* Severity breakdown */
+    .severity-breakdown {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+    }
+    .severity-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .severity-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .severity-dot.critical { background: #e94560; }
+    .severity-dot.warning { background: #f39c12; }
+    .severity-dot.info { background: #27ae60; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>HIS 接口方言冲突检测器 - 数据总览</h1>
+    <nav class="header-nav">
+      <a href="/">首页</a>
+      <a href="/lineage.html">血缘图</a>
+      <a href="/overview.html" class="active">数据总览</a>
+    </nav>
+  </div>
+
+  <div class="content" id="content">
+    <div class="loading">
+      <div class="loading-spinner">⟳</div>
+      <p style="margin-top:1rem;">正在加载数据...</p>
+    </div>
+  </div>
+
+  <script>
+    let conflictData = null;
+    let lineageData = null;
+
+    async function loadData() {
+      try {
+        const [conflictsRes, lineageRes] = await Promise.all([
+          fetch('/api/conflicts'),
+          fetch('/api/lineage').catch(() => null)
+        ]);
+
+        if (conflictsRes.ok) {
+          conflictData = await conflictsRes.json();
+        } else {
+          throw new Error('冲突报告不存在');
+        }
+
+        if (lineageRes && lineageRes.ok) {
+          lineageData = await lineageRes.json();
+        }
+
+        renderOverview();
+      } catch (error) {
+        renderNoData(error.message);
+      }
+    }
+
+    function renderNoData(message) {
+      document.getElementById('content').innerHTML = `
+        <div class="no-data">
+          <div class="no-data-icon">📊</div>
+          <p>${message}</p>
+          <p class="no-data-hint">请先运行 analyze 命令生成数据</p>
+          <p class="no-data-hint" style="margin-top:0.5rem;">npx his-conflict analyze --data-dir &lt;数据目录&gt;</p>
+        </div>
+      `;
+    }
+
+    function renderOverview() {
+      const summary = conflictData?.summary || {};
+      const totalPairs = summary.totalFieldPairs || 0;
+      const matchedPairs = summary.matchedPairs || 0;
+      const unmatchedFields = summary.unmatchedFields || 0;
+      const whitelistPairs = summary.whitelistPairs || 0;
+      const conflictsBySeverity = summary.conflictsBySeverity || { critical: 0, warning: 0, info: 0 };
+      const conflictsByType = summary.conflictsByType || { numeric: 0, enum: 0, date: 0, text: 0 };
+      const avgDrift = summary.avgDriftScore || 0;
+
+      const totalConflicts = conflictsBySeverity.critical + conflictsBySeverity.warning + conflictsBySeverity.info;
+      const unmatchedRate = totalPairs > 0 ? ((unmatchedFields / (totalPairs * 2)) * 100).toFixed(1) : 0;
+      const matchedRate = totalPairs > 0 ? ((matchedPairs / totalPairs) * 100).toFixed(1) : 0;
+
+      document.getElementById('content').innerHTML = `
+        <h2 class="page-title">📊 数据分析 <span>总览</span></h2>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-value">${totalPairs}</div>
+            <div class="kpi-label">总配对字段数</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value">${totalConflicts}</div>
+            <div class="kpi-label">检测到的冲突数</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value critical">${conflictsBySeverity.critical}</div>
+            <div class="kpi-label">严重冲突</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value warning">${conflictsBySeverity.warning}</div>
+            <div class="kpi-label">警告冲突</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value info">${conflictsBySeverity.info}</div>
+            <div class="kpi-label">提示冲突</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value">${avgDrift.toFixed(2)}</div>
+            <div class="kpi-label">平均漂移分数</div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+          <!-- 各系统字段数量 -->
+          <div class="chart-card">
+            <div class="chart-title">各系统字段数量</div>
+            <div id="systemFieldsChart" class="chart-container"></div>
+          </div>
+
+          <!-- 字段配对率 -->
+          <div class="chart-card">
+            <div class="chart-title">字段配对率</div>
+            <div id="pairingChart" class="chart-container"></div>
+          </div>
+
+          <!-- 冲突严重程度分布 -->
+          <div class="chart-card">
+            <div class="chart-title">冲突严重程度分布</div>
+            <div id="severityChart" class="chart-container"></div>
+            <div class="severity-breakdown">
+              <div class="severity-item">
+                <div class="severity-dot critical"></div>
+                <span>严重 ${conflictsBySeverity.critical}</span>
+              </div>
+              <div class="severity-item">
+                <div class="severity-dot warning"></div>
+                <span>警告 ${conflictsBySeverity.warning}</span>
+              </div>
+              <div class="severity-item">
+                <div class="severity-dot info"></div>
+                <span>提示 ${conflictsBySeverity.info}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 冲突类型分布 -->
+          <div class="chart-card">
+            <div class="chart-title">冲突类型分布</div>
+            <div id="typeChart" class="chart-container"></div>
+          </div>
+
+          <!-- 系统对冲突分布（多系统场景） -->
+          ${conflictData.reports && conflictData.reports.length > 1 ? `
+          <div class="chart-card" style="grid-column: span 2;">
+            <div class="chart-title">各系统对冲突分布</div>
+            <div id="systemPairChart" class="chart-container"></div>
+          </div>
+          ` : ''}
+        </div>
+
+        <!-- 系统对详情表（多系统场景） -->
+        ${conflictData.reports && conflictData.reports.length > 1 ? `
+        <h3 style="color:#eee;margin-bottom:1rem;">系统对分析详情</h3>
+        <div style="overflow-x:auto;margin-bottom:2rem;">
+          <table style="width:100%;border-collapse:collapse;background:#16213e;border-radius:8px;overflow:hidden;">
+            <thead>
+              <tr style="background:#0f3460;">
+                <th style="padding:0.8rem;text-align:left;color:#eee;">源系统</th>
+                <th style="padding:0.8rem;text-align:left;color:#eee;">目标系统</th>
+                <th style="padding:0.8rem;text-align:center;color:#eee;">配对数</th>
+                <th style="padding:0.8rem;text-align:center;color:#eee;">严重</th>
+                <th style="padding:0.8rem;text-align:center;color:#eee;">警告</th>
+                <th style="padding:0.8rem;text-align:center;color:#eee;">正常</th>
+                <th style="padding:0.8rem;text-align:center;color:#eee;">平均漂移</th>
+              </tr>
+            </thead>
+            <tbody id="systemPairTableBody">
+            </tbody>
+          </table>
+        </div>
+        ` : ''}
+
+        <!-- Quick Links -->
+        <h3 style="color:#eee;margin-bottom:1rem;">快速入口</h3>
+        <div class="quick-links">
+          <a href="/lineage.html" class="quick-link">
+            <div class="quick-link-icon">🔗</div>
+            <div class="quick-link-text">
+              <h3>血缘图</h3>
+              <p>查看字段血缘关系与数据流向</p>
+            </div>
+          </a>
+          <a href="/lineage.html" class="quick-link">
+            <div class="quick-link-icon">⚠️</div>
+            <div class="quick-link-text">
+              <h3>严重冲突详情</h3>
+              <p>查看 ${conflictsBySeverity.critical} 个严重冲突的详细信息</p>
+            </div>
+          </a>
+          <a href="#" class="quick-link" onclick="exportConflicts();return false;">
+            <div class="quick-link-icon">📥</div>
+            <div class="quick-link-text">
+              <h3>导出冲突报告</h3>
+              <p>将冲突详情导出为 CSV 文件</p>
+            </div>
+          </a>
+        </div>
+      `;
+
+      // 渲染图表
+      renderSystemFieldsChart();
+      renderPairingChart(matchedPairs, unmatchedFields, whitelistPairs);
+      renderSeverityChart(conflictsBySeverity);
+      renderTypeChart(conflictsByType);
+      renderSystemPairChart();
+      populateSystemPairTable();
+    }
+
+    function renderSystemFieldsChart() {
+      const chartDom = document.getElementById('systemFieldsChart');
+      if (!chartDom) return;
+
+      const chart = echarts.init(chartDom, 'dark');
+
+      // 从 lineage 数据中提取各系统字段数量
+      const systemFieldCounts = {};
+      if (lineageData && lineageData.nodes) {
+        lineageData.nodes.forEach(node => {
+          if (node.type === 'field' && node.systemName) {
+            systemFieldCounts[node.systemName] = (systemFieldCounts[node.systemName] || 0) + 1;
+          }
+        });
+      }
+
+      const systems = Object.keys(systemFieldCounts);
+      const counts = Object.values(systemFieldCounts);
+
+      if (systems.length === 0) {
+        // 无数据时显示提示
+        const option = {
+          backgroundColor: 'transparent',
+          title: {
+            text: '无数据',
+            left: 'center',
+            top: 'center',
+            textStyle: { color: '#888', fontSize: 16 }
+          },
+          xAxis: { type: 'category', data: ['无数据'] },
+          yAxis: { type: 'value' },
+          series: [{ type: 'bar', data: [0] }]
+        };
+        chart.setOption(option);
+        return;
+      }
+
+      const colors = ['#4a90d9', '#27ae60', '#e94560', '#f39c12', '#9b59b6', '#1abc9c', '#e74c3c', '#3498db'];
+
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          axisPointer: { type: 'shadow' },
+          formatter: '{b}: {c} 个字段'
+        },
+        grid: {
+          left: 10,
+          right: 10,
+          bottom: 10,
+          top: 10,
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: systems,
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888', rotate: 0 }
+        },
+        yAxis: {
+          type: 'value',
+          name: '字段数',
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888' },
+          splitLine: { lineStyle: { color: '#0f3460', opacity: 0.3 } }
+        },
+        series: [{
+          type: 'bar',
+          data: counts.map((c, i) => ({ value: c, itemStyle: { color: colors[i % colors.length] } })),
+          barWidth: '50%',
+          label: {
+            show: true,
+            position: 'top',
+            color: '#888',
+            fontSize: 12
+          }
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    function renderPairingChart(matched, unmatched, whitelist) {
+      const chart = echarts.init(document.getElementById('pairingChart'), 'dark');
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          formatter: '{b}: {c} ({d}%)'
+        },
+        legend: {
+          orient: 'vertical',
+          right: 10,
+          top: 'center',
+          textStyle: { color: '#888' }
+        },
+        series: [{
+          type: 'pie',
+          radius: ['40%', '70%'],
+          center: ['35%', '50%'],
+          avoidLabelOverlap: false,
+          label: {
+            show: false,
+            position: 'center'
+          },
+          emphasis: {
+            label: {
+              show: true,
+              fontSize: 14,
+              fontWeight: 'bold',
+              color: '#eee'
+            }
+          },
+          data: [
+            { value: matched, name: '已匹配', itemStyle: { color: '#27ae60' } },
+            { value: whitelist, name: '白名单', itemStyle: { color: '#4a90d9' } },
+            { value: unmatched, name: '未匹配', itemStyle: { color: '#888' } }
+          ]
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    function renderSeverityChart(severity) {
+      const chart = echarts.init(document.getElementById('severityChart'), 'dark');
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          axisPointer: { type: 'shadow' }
+        },
+        grid: {
+          left: 10,
+          right: 10,
+          bottom: 10,
+          top: 10,
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: ['严重', '警告', '提示'],
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888' }
+        },
+        yAxis: {
+          type: 'value',
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888' },
+          splitLine: { lineStyle: { color: '#0f3460', opacity: 0.3 } }
+        },
+        series: [{
+          type: 'bar',
+          data: [
+            { value: severity.critical, itemStyle: { color: '#e94560' } },
+            { value: severity.warning, itemStyle: { color: '#f39c12' } },
+            { value: severity.info, itemStyle: { color: '#27ae60' } }
+          ],
+          barWidth: '50%',
+          label: {
+            show: true,
+            position: 'top',
+            color: '#888',
+            fontSize: 12
+          }
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    function renderTypeChart(type) {
+      const chart = echarts.init(document.getElementById('typeChart'), 'dark');
+      const labels = [];
+      const values = [];
+      const colors = [];
+
+      if (type.numeric > 0) { labels.push('数值'); values.push(type.numeric); colors.push('#4a90d9'); }
+      if (type.enum > 0) { labels.push('枚举'); values.push(type.enum); colors.push('#9b59b6'); }
+      if (type.date > 0) { labels.push('日期'); values.push(type.date); colors.push('#f39c12'); }
+      if (type.text > 0) { labels.push('文本'); values.push(type.text); colors.push('#27ae60'); }
+
+      if (labels.length === 0) {
+        labels.push('无数据'); values.push(1); colors.push('#888');
+      }
+
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          formatter: '{b}: {c}'
+        },
+        grid: {
+          left: 10,
+          right: 10,
+          bottom: 10,
+          top: 10,
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: labels,
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888' }
+        },
+        yAxis: {
+          type: 'value',
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888' },
+          splitLine: { lineStyle: { color: '#0f3460', opacity: 0.3 } }
+        },
+        series: [{
+          type: 'bar',
+          data: values.map((v, i) => ({ value: v, itemStyle: { color: colors[i] } })),
+          barWidth: '50%',
+          label: {
+            show: true,
+            position: 'top',
+            color: '#888',
+            fontSize: 12
+          }
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    function renderSystemPairChart() {
+      const chartDom = document.getElementById('systemPairChart');
+      if (!chartDom) return;
+
+      const chart = echarts.init(chartDom, 'dark');
+      const reports = conflictData?.reports || [];
+
+      if (reports.length === 0) {
+        const option = {
+          backgroundColor: 'transparent',
+          title: { text: '无数据', left: 'center', top: 'center', textStyle: { color: '#888', fontSize: 16 } },
+          xAxis: { type: 'category', data: ['无数据'] },
+          yAxis: { type: 'value' },
+          series: [{ type: 'bar', data: [0] }]
+        };
+        chart.setOption(option);
+        return;
+      }
+
+      const labels = reports.map(r => `${r.sourceSystem} ↔ ${r.targetSystem}`);
+      const criticalData = reports.map(r => r.summary?.conflictsBySeverity?.critical || 0);
+      const warningData = reports.map(r => r.summary?.conflictsBySeverity?.warning || 0);
+      const infoData = reports.map(r => r.summary?.conflictsBySeverity?.info || 0);
+
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          axisPointer: { type: 'shadow' },
+          formatter: function(params) {
+            let result = params[0].name + '<br/>';
+            for (const p of params) {
+              result += `<span style="display:inline-block;margin-right:5px;border-radius:10px;width:10px;height:10px;background-color:${p.color};"></span>${p.seriesName}: ${p.value}<br/>`;
+            }
+            return result;
+          }
+        },
+        legend: {
+          data: ['严重', '警告', '正常'],
+          textStyle: { color: '#888' },
+          top: 5
+        },
+        grid: {
+          left: 10,
+          right: 10,
+          bottom: 10,
+          top: 40,
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: labels,
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888', rotate: 15 }
+        },
+        yAxis: {
+          type: 'value',
+          name: '冲突数',
+          axisLine: { lineStyle: { color: '#0f3460' } },
+          axisLabel: { color: '#888' },
+          splitLine: { lineStyle: { color: '#0f3460', opacity: 0.3 } }
+        },
+        series: [
+          { name: '严重', type: 'bar', data: criticalData, stack: 'total', itemStyle: { color: '#e94560' } },
+          { name: '警告', type: 'bar', data: warningData, stack: 'total', itemStyle: { color: '#f39c12' } },
+          { name: '正常', type: 'bar', data: infoData, stack: 'total', itemStyle: { color: '#27ae60' } }
+        ]
+      };
+      chart.setOption(option);
+    }
+
+    function populateSystemPairTable() {
+      const tbody = document.getElementById('systemPairTableBody');
+      if (!tbody) return;
+
+      const reports = conflictData?.reports || [];
+      if (reports.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="padding:1rem;text-align:center;color:#888;">无数据</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = reports.map(r => {
+        const summary = r.summary || {};
+        const severity = summary.conflictsBySeverity || { critical: 0, warning: 0, info: 0 };
+        const avgDrift = summary.avgDriftScore || 0;
+        const totalPairs = summary.totalFieldPairs || 0;
+
+        return `
+          <tr style="border-bottom:1px solid #0f3460;">
+            <td style="padding:0.8rem;color:#4a90d9;">${r.sourceSystem}</td>
+            <td style="padding:0.8rem;color:#27ae60;">${r.targetSystem}</td>
+            <td style="padding:0.8rem;text-align:center;color:#eee;">${totalPairs}</td>
+            <td style="padding:0.8rem;text-align:center;color:#e94560;">${severity.critical}</td>
+            <td style="padding:0.8rem;text-align:center;color:#f39c12;">${severity.warning}</td>
+            <td style="padding:0.8rem;text-align:center;color:#27ae60;">${severity.info}</td>
+            <td style="padding:0.8rem;text-align:center;color:#888;">${avgDrift.toFixed(3)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderConflictPieChart(severity) {
+      const chart = echarts.init(document.getElementById('conflictPieChart'), 'dark');
+      const total = severity.critical + severity.warning + severity.info;
+
+      if (total === 0) {
+        const option = {
+          backgroundColor: 'transparent',
+          title: {
+            text: '无冲突',
+            left: 'center',
+            top: 'center',
+            textStyle: { color: '#888', fontSize: 16 }
+          },
+          series: [{
+            type: 'pie',
+            radius: ['50%', '70%'],
+            data: [{ value: 1, name: '无冲突', itemStyle: { color: '#888' } }],
+            label: { show: false }
+          }]
+        };
+        chart.setOption(option);
+        return;
+      }
+
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          formatter: '{b}: {c} ({d}%)'
+        },
+        legend: {
+          orient: 'vertical',
+          right: 10,
+          top: 'center',
+          textStyle: { color: '#888' }
+        },
+        series: [{
+          type: 'pie',
+          radius: ['40%', '70%'],
+          center: ['35%', '50%'],
+          data: [
+            { value: severity.critical, name: '严重', itemStyle: { color: '#e94560' } },
+            { value: severity.warning, name: '警告', itemStyle: { color: '#f39c12' } },
+            { value: severity.info, name: '提示', itemStyle: { color: '#27ae60' } }
+          ],
+          emphasis: {
+            itemStyle: {
+              shadowBlur: 10,
+              shadowColor: 'rgba(0,0,0,0.5)'
+            }
+          },
+          label: {
+            show: false,
+            position: 'center'
+          },
+          labelLine: {
+            show: false
+          }
+        }]
+      };
+      chart.setOption(option);
+    }
+
+    function exportConflicts() {
+      if (!conflictData || !conflictData.fieldPairs) {
+        alert('无冲突数据可导出');
+        return;
+      }
+      const pairs = conflictData.fieldPairs;
+      const headers = ['源字段', '目标字段', '源系统', '目标系统', '匹配类型', '漂移分数', '严重程度', '冲突类型', '冲突描述'];
+      const rows = pairs.map(p => [
+        p.sourceField,
+        p.targetField,
+        p.sourceSystem,
+        p.targetSystem,
+        p.matchType,
+        p.driftScore,
+        p.severity,
+        p.conflictDetail?.type || '',
+        p.conflictDetail?.description || ''
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))].join('\n');
+      const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'conflict_report_' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener('DOMContentLoaded', loadData);
+  </script>
+</body>
+</html>

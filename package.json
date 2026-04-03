@@ -1,0 +1,47 @@
+{
+  "name": "his-interface-conflict-detector",
+  "version": "1.0.0",
+  "description": "对比 HIS 与其他系统（EMR、LIS、PACS）接口数据字段的取值分布，自动发现同名不同义的语义漂移点，生成字段血缘地图，帮助信息科做接口治理。",
+  "main": "dist/index.js",
+  "bin": {
+    "his-conflict": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/cli/index.ts",
+    "start": "node dist/cli/index.js",
+    "test": "jest"
+  },
+  "keywords": [
+    "his",
+    "interface",
+    "conflict",
+    "detector",
+    "hospital",
+    "semantic"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.5.0",
+    "@types/papaparse": "^5.5.2",
+    "jest": "^30.3.0",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.2"
+  },
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "cli-table3": "^0.6.5",
+    "commander": "^14.0.3",
+    "cors": "^2.8.6",
+    "echarts": "^6.0.0",
+    "echarts-for-react": "^3.0.6",
+    "express": "^5.2.1",
+    "papaparse": "^5.5.3",
+    "xlsx": "^0.18.5"
+  }
+}

@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>血缘图 - HIS 接口方言冲突检测器</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: #16213e;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #0f3460;
+    }
+    .header h1 {
+      font-size: 1.3rem;
+      color: #e94560;
+    }
+    .header-nav {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+    .header-nav a {
+      color: #eee;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .header-nav a:hover {
+      background: #0f3460;
+    }
+    .header-nav a.active {
+      background: #e94560;
+    }
+    .toolbar {
+      background: #16213e;
+      padding: 0.75rem 2rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      border-bottom: 1px solid #0f3460;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .search-box input {
+      background: #0f3460;
+      border: 1px solid #1a4a7a;
+      color: #eee;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      width: 250px;
+    }
+    .search-box input::placeholder {
+      color: #888;
+    }
+    .search-box button {
+      background: #e94560;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      margin-left: auto;
+      font-size: 0.85rem;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .legend-circle {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+    }
+    .legend-rect {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+    .legend-line {
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+    #chart {
+      flex: 1;
+      min-width: 0;
+    }
+    .detail-panel {
+      width: 380px;
+      background: #16213e;
+      border-left: 1px solid #0f3460;
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: none;
+    }
+    .detail-panel.visible {
+      display: block;
+    }
+    .detail-panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: #e94560;
+      border-bottom: 1px solid #0f3460;
+      padding-bottom: 0.5rem;
+    }
+    .detail-section {
+      margin-bottom: 1.5rem;
+    }
+    .detail-section h3 {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 0.5rem;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid #0f3460;
+    }
+    .detail-label {
+      color: #888;
+    }
+    .detail-value {
+      color: #eee;
+      font-weight: 500;
+    }
+    .severity-badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .severity-critical {
+      background: #e94560;
+      color: white;
+    }
+    .severity-warning {
+      background: #f39c12;
+      color: white;
+    }
+    .severity-info {
+      background: #27ae60;
+      color: white;
+    }
+    .close-btn {
+      background: transparent;
+      border: 1px solid #0f3460;
+      color: #888;
+      padding: 0.3rem 0.8rem;
+      border-radius: 4px;
+      cursor: pointer;
+      float: right;
+    }
+    .close-btn:hover {
+      background: #0f3460;
+      color: #eee;
+    }
+    .no-data {
+      text-align: center;
+      padding: 3rem;
+      color: #888;
+    }
+    .no-data-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    .conflict-pill {
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      display: inline-block;
+      margin-left: 0.5rem;
+    }
+    .pill-critical { background: #e94560; }
+    .pill-warning { background: #f39c12; }
+    .pill-info { background: #27ae60; }
+
+    .mini-chart-container {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: #0f3460;
+      border-radius: 4px;
+    }
+    .mini-chart-title {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 0.5rem;
+    }
+    .mini-chart {
+      width: 100%;
+      height: 100px;
+    }
+    .export-btn {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      width: 100%;
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .export-btn:hover { background: #2ecc71; }
+    .llm-explanation {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: #1a1a2e;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #ccc;
+    }
+    .llm-explanation-title {
+      font-size: 0.8rem;
+      color: #e94560;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .metric-item {
+      background: #0f3460;
+      padding: 0.5rem;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .metric-value { font-size: 1.1rem; font-weight: 600; color: #eee; }
+    .metric-label { font-size: 0.7rem; color: #888; margin-top: 0.2rem; }
+    .value-compare {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .value-box {
+      flex: 1;
+      padding: 0.5rem;
+      background: #0f3460;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+    .value-box.source { border-left: 3px solid #4a90d9; }
+    .value-box.target { border-left: 3px solid #9b59b6; }
+    .value-box-label { font-size: 0.7rem; color: #888; margin-bottom: 0.2rem; }
+    .value-box-content { color: #eee; word-break: break-all; }
+    .drift-score { font-size: 1.5rem; font-weight: 700; text-align: center; padding: 0.5rem; }
+    .drift-critical { color: #e94560; }
+    .drift-warning { color: #f39c12; }
+    .drift-info { color: #27ae60; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>HIS 接口方言冲突检测器 - 血缘图</h1>
+    <nav class="header-nav">
+      <a href="/">首页</a>
+      <a href="/lineage.html" class="active">血缘图</a>
+      <a href="/overview.html">数据总览</a>
+    </nav>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索节点（系统名/字段名）...">
+      <button onclick="searchNode()">搜索</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-circle" style="background: #4a90d9;"></div>
+        <span>系统节点</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-rect" style="background: #9b59b6;"></div>
+        <span>字段节点</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background: #e94560;"></div>
+        <span>严重冲突</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background: #f39c12;"></div>
+        <span>警告冲突</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background: #27ae60;"></div>
+        <span>正常数据流</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line" style="background: #888;"></div>
+        <span>字段归属</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div id="chart"></div>
+    <div class="detail-panel" id="detailPanel">
+      <button class="close-btn" onclick="closeDetail()">关闭</button>
+      <h2 id="detailTitle">节点详情</h2>
+
+      <div class="detail-section" id="nodeInfo">
+        <h3>基本信息</h3>
+        <div class="detail-row">
+          <span class="detail-label">节点ID</span>
+          <span class="detail-value" id="nodeId">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">节点名称</span>
+          <span class="detail-value" id="nodeName">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">节点类型</span>
+          <span class="detail-value" id="nodeType">-</span>
+        </div>
+      </div>
+
+      <div class="detail-section" id="systemInfo" style="display:none;">
+        <h3>系统信息</h3>
+        <div class="detail-row">
+          <span class="detail-label">系统名称</span>
+          <span class="detail-value" id="sysName">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">系统角色</span>
+          <span class="detail-value" id="sysRole">-</span>
+        </div>
+      </div>
+
+      <div class="detail-section" id="fieldInfo" style="display:none;">
+        <h3>字段信息</h3>
+        <div class="detail-row">
+          <span class="detail-label">字段名称</span>
+          <span class="detail-value" id="fieldName">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">所属系统</span>
+          <span class="detail-value" id="fieldSys">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">字段类型</span>
+          <span class="detail-value" id="fieldType">-</span>
+        </div>
+      </div>
+
+      <div class="detail-section" id="conflictInfo" style="display:none;">
+        <h3>冲突信息</h3>
+        <div class="detail-row">
+          <span class="detail-label">严重程度</span>
+          <span class="detail-value" id="conflictSeverity">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">漂移分数</span>
+          <span class="detail-value" id="driftScore">-</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">冲突类型</span>
+          <span class="detail-value" id="conflictType">-</span>
+        </div>
+        <div id="conflictDesc" style="margin-top:0.5rem; color:#888; font-size:0.85rem;"></div>
+
+        <div id="driftScoreSection" style="margin-top:1rem; text-align:center;">
+          <div class="drift-score" id="driftScoreValue">-</div>
+          <div style="font-size:0.75rem; color:#888;">漂移分数</div>
+        </div>
+        <div id="valueCompare" class="value-compare" style="display:none;">
+          <div class="value-box source"><div class="value-box-label">源系统值域</div><div class="value-box-content" id="sourceValue">-</div></div>
+          <div class="value-box target"><div class="value-box-label">目标系统值域</div><div class="value-box-content" id="targetValue">-</div></div>
+        </div>
+        <div id="miniChartContainer" class="mini-chart-container" style="display:none;">
+          <div class="mini-chart-title">枚举值分布对比</div>
+          <div id="miniChart" class="mini-chart"></div>
+        </div>
+        <div id="metricsGrid" class="metric-grid" style="display:none;"></div>
+      </div>
+
+      <div class="detail-section" id="connectionInfo" style="display:none;">
+        <h3>连接信息</h3>
+        <div id="connectionList"></div>
+      </div>
+
+      <div class="detail-section" id="llmExplanationSection" style="display:none;">
+        <div class="llm-explanation-title">🤖 LLM 智能解释</div>
+        <div class="llm-explanation" id="llmExplanation">启用 LLM 分析后可获得详细的冲突原因分析和整改建议。</div>
+      </div>
+
+      <button class="export-btn" id="exportBtn" style="display:none;" onclick="exportCurrentPair()">
+        📥 导出当前冲突详情 (CSV)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let chart = null;
+    let chartData = null;
+    let fieldPairsData = null;
+    let selectedNodeId = null;
+    let miniChartInstance = null;
+
+    // 初始化图表
+    function initChart() {
+      const chartDom = document.getElementById('chart');
+      chart = echarts.init(chartDom, 'dark');
+
+      // 点击事件
+      chart.on('click', function (params) {
+        if (params.dataType === 'node') {
+          showNodeDetail(params.data);
+        }
+      });
+
+      // 窗口大小变化时重新调整
+      window.addEventListener('resize', () => {
+        chart.resize();
+      });
+    }
+
+    // 加载数据
+    async function loadData() {
+      try {
+        // 并行加载血缘图和字段配对数据
+        const [lineageRes, pairsRes] = await Promise.all([
+          fetch('/api/lineage'),
+          fetch('/api/field-pairs')
+        ]);
+
+        if (!lineageRes.ok) {
+          throw new Error('血缘图数据不存在');
+        }
+
+        chartData = await lineageRes.json();
+        if (pairsRes.ok) {
+          fieldPairsData = await pairsRes.json();
+        }
+
+        renderChart();
+      } catch (error) {
+        document.getElementById('chart').innerHTML = `
+          <div class="no-data">
+            <div class="no-data-icon">📊</div>
+            <p>${error.message}</p>
+            <p style="margin-top:1rem;font-size:0.9rem;">请先运行 analyze 命令生成数据</p>
+            <p style="margin-top:0.5rem;font-size:0.85rem;color:#666;">npx his-conflict analyze --data-dir &lt;数据目录&gt;</p>
+          </div>
+        `;
+      }
+    }
+
+    // 渲染图表
+    function renderChart() {
+      if (!chartData || !chartData.graph) {
+        return;
+      }
+
+      const { graph, fieldLineage, systemLineage } = chartData;
+      const nodes = graph.nodes || [];
+      const edges = graph.edges || [];
+
+      // 构建 ECharts 数据
+      const echartsNodes = [];
+      const echartsEdges = [];
+
+      // 系统节点映射
+      const systemNodes = nodes.filter(n => n.type === 'system');
+      const fieldNodes = nodes.filter(n => n.type === 'field');
+
+      // 系统节点放到外圈
+      const systemPositions = {};
+      const centerX = 400;
+      const centerY = 300;
+      const radius = 200;
+
+      systemNodes.forEach((node, idx) => {
+        const angle = (2 * Math.PI * idx) / systemNodes.length - Math.PI / 2;
+        systemPositions[node.id] = {
+          x: centerX + radius * Math.cos(angle),
+          y: centerY + radius * Math.sin(angle)
+        };
+        echartsNodes.push({
+          id: node.id,
+          name: node.name,
+          type: 'system',
+          x: systemPositions[node.id].x,
+          y: systemPositions[node.id].y,
+          symbolSize: 60,
+          itemStyle: {
+            color: {
+              type: 'radial',
+              x: 0.3,
+              y: 0.3,
+              r: 0.7,
+              colorStops: [
+                { offset: 0, color: '#5a9bd4' },
+                { offset: 1, color: '#2e75b6' }
+              ]
+            },
+            shadowColor: 'rgba(0,0,0,0.5)',
+            shadowBlur: 10
+          },
+          label: {
+            show: true,
+            formatter: node.name,
+            fontSize: 12,
+            color: '#fff'
+          }
+        });
+      });
+
+      // 字段节点放到对应系统旁边
+      fieldNodes.forEach((node, idx) => {
+        const sysId = 'system_' + node.systemName.toLowerCase().replace(/\s+/g, '_');
+        const sysPos = systemPositions[sysId] || { x: centerX, y: centerY };
+
+        // 计算字段节点位置（在系统节点周围）
+        const fieldCount = fieldNodes.filter(n => n.systemName === node.systemName).length;
+        const fieldIdx = fieldNodes.filter(n => n.systemName === node.systemName).indexOf(node);
+        const angleOffset = (fieldIdx - fieldCount / 2) * 0.4;
+        const fieldRadius = 100;
+
+        // 判断是否有冲突
+        const fieldId = node.id;
+        const lineageInfo = fieldLineage ? fieldLineage[fieldId] : null;
+        const hasConflict = lineageInfo && lineageInfo.conflicts > 0;
+
+        const x = sysPos.x + fieldRadius * Math.cos(angleOffset);
+        const y = sysPos.y + fieldRadius * Math.sin(angleOffset);
+
+        echartsNodes.push({
+          id: node.id,
+          name: node.name,
+          type: 'field',
+          systemName: node.systemName,
+          x: x,
+          y: y,
+          conflict: hasConflict,
+          symbolSize: hasConflict ? 35 : 25,
+          itemStyle: {
+            color: hasConflict ? '#9b59b6' : '#7d3c98',
+            borderColor: hasConflict ? '#e74c3c' : '#9b59b6',
+            borderWidth: hasConflict ? 2 : 1
+          },
+          label: {
+            show: true,
+            formatter: node.name,
+            fontSize: 10,
+            color: '#ddd',
+            position: 'bottom',
+            distance: 3
+          }
+        });
+      });
+
+      // 处理边
+      const edgeColors = {
+        '冲突(严重)': '#e94560',
+        '冲突(警告)': '#f39c12',
+        '正常': '#27ae60',
+        '数据流': '#27ae60',
+        '字段': '#666'
+      };
+
+      edges.forEach(edge => {
+        const sourceNode = nodes.find(n => n.id === edge.source);
+        const targetNode = nodes.find(n => n.id === edge.target);
+
+        if (!sourceNode || !targetNode) return;
+
+        // 跳过系统到系统的直接边（只保留字段相关的边）
+        if (sourceNode.type === 'system' && targetNode.type === 'system') {
+          return;
+        }
+
+        const isHighlighted = selectedNodeId && (edge.source === selectedNodeId || edge.target === selectedNodeId);
+        const label = edge.label || '数据流';
+        const color = edgeColors[label] || '#888';
+
+        echartsEdges.push({
+          source: edge.source,
+          target: edge.target,
+          lineStyle: {
+            color: isHighlighted ? '#fff' : color,
+            width: isHighlighted ? 3 : (label.includes('冲突') ? 2 : 1),
+            curveness: sourceNode.type === 'field' && targetNode.type === 'field' ? 0.2 : 0
+          },
+          label: {
+            show: label !== '字段',
+            formatter: label,
+            fontSize: 9,
+            color: color
+          }
+        });
+      });
+
+      // 配置图表
+      const option = {
+        backgroundColor: '#1a1a2e',
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: 'rgba(22, 33, 62, 0.95)',
+          borderColor: '#0f3460',
+          textStyle: { color: '#eee' },
+          formatter: function(params) {
+            if (params.dataType === 'node') {
+              const node = params.data;
+              if (node.type === 'system') {
+                return `<strong>${node.name}</strong><br/>类型: 系统节点`;
+              } else {
+                const info = fieldLineage ? fieldLineage[node.id] : null;
+                const conflict = info && info.conflicts > 0 ? '<br/>⚠ 有冲突' : '';
+                return `<strong>${node.name}</strong><br/>类型: 字段节点<br/>系统: ${node.systemName}${conflict}`;
+              }
+            } else {
+              return params.data.label || '数据流';
+            }
+          }
+        },
+        animation: true,
+        animationDuration: 1000,
+        series: [{
+          type: 'graph',
+          layout: 'none',
+          data: echartsNodes,
+          links: echartsEdges,
+          roam: true,
+          draggable: true,
+          symbolSize: [50, 50],
+          symbol: function(value, params) {
+            if (params.data.type === 'system') {
+              return ['circle', 50];
+            }
+            return ['rect', 40, 25];
+          },
+          symbolKeepAspect: true,
+          edgeSymbol: ['circle', 'arrow'],
+          edgeSymbolSize: [6, 8],
+          lineStyle: {
+            opacity: 0.8
+          },
+          emphasis: {
+            focus: 'adjacency',
+            itemStyle: {
+              borderColor: '#fff',
+              borderWidth: 2,
+              shadowBlur: 20,
+              shadowColor: 'rgba(255,255,255,0.5)'
+            },
+            lineStyle: {
+              width: 3,
+              shadowBlur: 10,
+              shadowColor: 'rgba(255,255,255,0.5)'
+            }
+          }
+        }]
+      };
+
+      chart.setOption(option);
+    }
+
+    // 显示节点详情
+    function showNodeDetail(nodeData) {
+      const panel = document.getElementById('detailPanel');
+      panel.classList.add('visible');
+      selectedNodeId = nodeData.id;
+
+      document.getElementById('nodeId').textContent = nodeData.id;
+      document.getElementById('nodeName').textContent = nodeData.name;
+      document.getElementById('nodeType').textContent = nodeData.type === 'system' ? '系统节点' : '字段节点';
+
+      // 显示/隐藏特定信息
+      document.getElementById('systemInfo').style.display = nodeData.type === 'system' ? 'block' : 'none';
+      document.getElementById('fieldInfo').style.display = nodeData.type === 'field' ? 'block' : 'none';
+      document.getElementById('conflictInfo').style.display = 'none';
+
+      if (nodeData.type === 'system') {
+        const sysLineage = chartData.systemLineage ? chartData.systemLineage[nodeData.id] : null;
+        if (sysLineage) {
+          document.getElementById('sysName').textContent = sysLineage.systemName || nodeData.name;
+          document.getElementById('sysRole').textContent = sysLineage.role || '-';
+        }
+        document.getElementById('nodeName').textContent = nodeData.name;
+      } else {
+        const fieldLineage = chartData.fieldLineage ? chartData.fieldLineage[nodeData.id] : null;
+        if (fieldLineage) {
+          document.getElementById('fieldName').textContent = fieldLineage.fieldName || nodeData.name;
+          document.getElementById('fieldSys').textContent = fieldLineage.systemName || '-';
+          document.getElementById('fieldType').textContent = fieldLineage.dataType || '-';
+
+          if (fieldLineage.conflicts > 0) {
+            document.getElementById('conflictInfo').style.display = 'block';
+            // Find field pair and show detailed conflict info
+            const fieldPair = findFieldPairByNodeId(nodeData.id);
+            if (fieldPair) {
+              showConflictDetail(fieldPair, fieldLineage);
+            } else {
+              document.getElementById('conflictSeverity').innerHTML = '<span class="severity-badge severity-warning">有冲突</span>';
+              document.getElementById('driftScore').textContent = '-';
+              document.getElementById('conflictType').textContent = '需查看配对详情';
+              document.getElementById('conflictDesc').textContent = `该字段与 ${fieldLineage.pairedWith || '?'} 存在冲突`;
+            }
+          }
+        }
+        document.getElementById('nodeName').textContent = nodeData.name;
+      }
+
+      // 显示连接信息
+      showConnections(nodeData.id);
+
+      // 重新渲染图表（高亮选中节点）
+      renderChart();
+    }
+
+    // 显示连接信息
+    function showConnections(nodeId) {
+      const connList = document.getElementById('connectionList');
+      const connections = [];
+
+      if (chartData && chartData.graph) {
+        chartData.graph.edges.forEach(edge => {
+          if (edge.source === nodeId) {
+            const targetNode = chartData.graph.nodes.find(n => n.id === edge.target);
+            connections.push({ direction: 'out', target: targetNode, edge });
+          } else if (edge.target === nodeId) {
+            const sourceNode = chartData.graph.nodes.find(n => n.id === edge.source);
+            connections.push({ direction: 'in', source: sourceNode, edge });
+          }
+        });
+      }
+
+      if (connections.length === 0) {
+        connList.innerHTML = '<p style="color:#666;font-size:0.85rem;">无直接连接</p>';
+        document.getElementById('connectionInfo').style.display = 'block';
+        return;
+      }
+
+      let html = '';
+      connections.forEach(conn => {
+        const otherNode = conn.direction === 'out' ? conn.target : conn.source;
+        const direction = conn.direction === 'out' ? '→' : '←';
+        const label = conn.edge.label || '数据流';
+        const labelClass = label.includes('严重') ? 'pill-critical' : (label.includes('警告') ? 'pill-warning' : 'pill-info');
+
+        if (otherNode) {
+          html += `
+            <div style="margin:0.5rem 0; padding:0.5rem; background:#0f3460; border-radius:4px;">
+              <span style="color:#888;">${direction}</span>
+              <strong>${otherNode.name}</strong>
+              <span class="conflict-pill ${labelClass}">${label}</span>
+              <div style="font-size:0.75rem; color:#888; margin-top:0.3rem;">
+                类型: ${otherNode.type === 'system' ? '系统' : '字段'}
+                ${otherNode.systemName ? ' | 系统: ' + otherNode.systemName : ''}
+              </div>
+            </div>
+          `;
+        }
+      });
+
+      connList.innerHTML = html;
+      document.getElementById('connectionInfo').style.display = 'block';
+    }
+
+    // 关闭详情面板
+    function closeDetail() {
+      document.getElementById('detailPanel').classList.remove('visible');
+      selectedNodeId = null;
+      renderChart();
+    }
+
+    // 搜索节点
+    function searchNode() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      if (!query || !chartData || !chartData.graph) return;
+
+      const nodes = chartData.graph.nodes;
+      const matchedNode = nodes.find(n =>
+        n.name.toLowerCase().includes(query) ||
+        (n.systemName && n.systemName.toLowerCase().includes(query))
+      );
+
+      if (matchedNode) {
+        // 显示详情
+        showNodeDetail(matchedNode);
+
+        // 滚动到详情面板
+        document.getElementById('detailPanel').scrollIntoView({ behavior: 'smooth' });
+      } else {
+        alert('未找到匹配的节点');
+      }
+    }
+
+    // 回车搜索
+
+    // Find field pair by node ID
+    function findFieldPairByNodeId(nodeId) {
+      if (!fieldPairsData || !chartData || !chartData.graph) return null;
+      const node = chartData.graph.nodes.find(n => n.id === nodeId);
+      if (!node || node.type !== 'field') return null;
+      const fieldName = node.name;
+      const systemName = node.systemName;
+      for (const pair of fieldPairsData) {
+        if (pair.sourceField === fieldName && pair.sourceSystem === systemName) { return pair; }
+        if (pair.targetField === fieldName && pair.targetSystem === systemName) { return pair; }
+      }
+      return null;
+    }
+
+    // Parse enum distribution from value string
+    function parseEnumDistribution(valueStr) {
+      if (!valueStr) return [];
+      const match = valueStr.match(/TOP:\s*(.+?)$/);
+      if (!match) return [];
+      const parts = match[1].split(',').map(s => s.trim());
+      return parts.map(p => { const [val, pct] = p.match(/^(.+?)\(([0-9.]+)%\)$/).slice(1); return { value: val, percentage: parseFloat(pct) }; });
+    }
+
+    // Render mini bar chart for enum distribution comparison
+    function renderMiniBarChart(sourceData, targetData, conflictType) {
+      const container = document.getElementById('miniChartContainer');
+      const chartDom = document.getElementById('miniChart');
+      if (conflictType !== 'enum') { container.style.display = 'none'; return; }
+      container.style.display = 'block';
+      const sourceDist = parseEnumDistribution(sourceData);
+      const targetDist = parseEnumDistribution(targetData);
+      if (sourceDist.length === 0 && targetDist.length === 0) { container.style.display = 'none'; return; }
+      const allValues = [...new Set([...sourceDist.map(d => d.value), ...targetDist.map(d => d.value)])];
+      const option = {
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(22, 33, 62, 0.95)', borderColor: '#0f3460', textStyle: { color: '#eee' } },
+        legend: { data: ['源系统', '目标系统'], textStyle: { color: '#888', fontSize: 10 }, top: 0 },
+        grid: { left: 0, right: 0, bottom: 0, top: 25, containLabel: true },
+        xAxis: { type: 'category', data: allValues, axisLabel: { color: '#888', fontSize: 9 }, axisLine: { lineStyle: { color: '#0f3460' } } },
+        yAxis: { type: 'value', max: 100, axisLabel: { color: '#888', fontSize: 9, formatter: '{value}%' }, splitLine: { lineStyle: { color: '#0f3460', opacity: 0.3 } } },
+        series: [
+          { name: '源系统', type: 'bar', data: allValues.map(v => { const item = sourceDist.find(d => d.value === v); return item ? item.percentage : 0; }), itemStyle: { color: '#4a90d9' }, barWidth: '35%' },
+          { name: '目标系统', type: 'bar', data: allValues.map(v => { const item = targetDist.find(d => d.value === v); return item ? item.percentage : 0; }), itemStyle: { color: '#9b59b6' }, barWidth: '35%' }
+        ]
+      };
+      if (miniChartInstance) { miniChartInstance.dispose(); }
+      miniChartInstance = echarts.init(chartDom, 'dark');
+      miniChartInstance.setOption(option);
+    }
+
+    // Show conflict detail for a field pair
+    function showConflictDetail(fieldPair, fieldLineage) {
+      document.getElementById('conflictInfo').style.display = 'block';
+      document.getElementById('exportBtn').style.display = 'block';
+      document.getElementById('llmExplanationSection').style.display = 'block';
+      const severityBadge = fieldPair.severity === 'critical' ? '<span class="severity-badge severity-critical">严重</span>' : fieldPair.severity === 'warning' ? '<span class="severity-badge severity-warning">警告</span>' : '<span class="severity-badge severity-info">提示</span>';
+      document.getElementById('conflictSeverity').innerHTML = severityBadge;
+      const typeNames = { numeric: '数值', enum: '枚举', date: '日期', text: '文本' };
+      document.getElementById('conflictType').textContent = typeNames[fieldPair.conflictDetail?.type] || '-';
+      document.getElementById('conflictDesc').textContent = fieldPair.conflictDetail?.description || '-';
+      const driftEl = document.getElementById('driftScoreValue');
+      driftEl.textContent = fieldPair.driftScore?.toFixed(2) || '-';
+      driftEl.className = 'drift-score drift-' + fieldPair.severity;
+      const valueCompare = document.getElementById('valueCompare');
+      if (fieldPair.conflictDetail?.sourceValue || fieldPair.conflictDetail?.targetValue) {
+        valueCompare.style.display = 'flex';
+        document.getElementById('sourceValue').textContent = fieldPair.conflictDetail.sourceValue || '-';
+        document.getElementById('targetValue').textContent = fieldPair.conflictDetail.targetValue || '-';
+      } else { valueCompare.style.display = 'none'; }
+      renderMiniBarChart(fieldPair.conflictDetail?.sourceValue, fieldPair.conflictDetail?.targetValue, fieldPair.conflictDetail?.type);
+      const metricsGrid = document.getElementById('metricsGrid');
+      const metrics = fieldPair.conflictDetail?.metrics || {};
+      const metricItems = [];
+      if (metrics.iou !== undefined) { metricItems.push({ label: 'IoU 重叠度', value: (metrics.iou * 100).toFixed(1) + '%' }); }
+      if (metrics.ksStatistic !== undefined) { metricItems.push({ label: 'KS 统计量', value: metrics.ksStatistic.toFixed(3) }); }
+      if (metrics.formatInconsistency !== undefined) { metricItems.push({ label: '格式不一致度', value: metrics.formatInconsistency.toFixed(2) }); }
+      if (metrics.rangeOverlap !== undefined) { metricItems.push({ label: '值域重叠度', value: (metrics.rangeOverlap * 100).toFixed(1) + '%' }); }
+      if (metrics.avgLengthDiff !== undefined) { metricItems.push({ label: '平均长度差异', value: metrics.avgLengthDiff.toFixed(2) }); }
+      if (metricItems.length > 0) {
+        metricsGrid.style.display = 'grid';
+        metricsGrid.innerHTML = metricItems.map(m => '<div class="metric-item"><div class="metric-value">' + m.value + '</div><div class="metric-label">' + m.label + '</div></div>').join('');
+      } else { metricsGrid.style.display = 'none'; }
+      const llmEl = document.getElementById('llmExplanation');
+      if (fieldPair.severity !== 'info') {
+        llmEl.innerHTML = '💡 <strong>冲突分析：</strong>该字段在源系统和目标系统中存在语义差异。<br><br>建议检查两端的数据定义和采集口径，确认是否为业务含义不同或数据录入规范不一致。<br><br><em>配置 OPENAI_API_KEY 或 ANTHROPIC_API_KEY 后，可获得 AI 生成的详细解释。</em>';
+      } else { llmEl.innerHTML = '✅ 该字段未检测到明显的语义冲突，数据流转正常。'; }
+    }
+
+    // Export current field pair as CSV
+    function exportCurrentPair() {
+      if (!selectedNodeId) return;
+      const fieldPair = findFieldPairByNodeId(selectedNodeId);
+      if (!fieldPair) { alert('无法找到对应的字段配对信息'); return; }
+      const csvContent = '字段名,源系统,目标系统,匹配类型,漂移分数,严重程度,冲突类型,冲突描述\n"' + fieldPair.sourceField + '","' + fieldPair.sourceSystem + '","' + fieldPair.targetSystem + '","' + fieldPair.matchType + '","' + fieldPair.driftScore + '","' + fieldPair.severity + '","' + (fieldPair.conflictDetail?.type || '') + '","' + (fieldPair.conflictDetail?.description || '') + '"';
+      const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'conflict_' + fieldPair.sourceSystem + '_' + fieldPair.sourceField + '_' + fieldPair.targetSystem + '_' + fieldPair.targetField + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        searchNode();
+      }
+    });
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+      initChart();
+      loadData();
+    });
+  </script>
+</body>
+</html>

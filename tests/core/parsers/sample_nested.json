@@ -1,0 +1,31 @@
+{
+  "data": [
+    {
+      "patient_id": "P001",
+      "gender": "M",
+      "age": 45,
+      "address": {
+        "city": "Beijing",
+        "district": "Chaoyang"
+      }
+    },
+    {
+      "patient_id": "P002",
+      "gender": "F",
+      "age": 32,
+      "address": {
+        "city": "Shanghai",
+        "district": "Pudong"
+      }
+    },
+    {
+      "patient_id": "P003",
+      "gender": "M",
+      "age": 67,
+      "address": {
+        "city": "Guangzhou",
+        "district": "Tianhe"
+      }
+    }
+  ]
+}

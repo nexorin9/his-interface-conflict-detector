@@ -1,0 +1,102 @@
+[
+  {
+    "patient_id": "P001",
+    "gender": "M",
+    "age": 45,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1980-05-15",
+    "diagnosis_code": "J18.9",
+    "admission_date": "2024-01-15"
+  },
+  {
+    "patient_id": "P002",
+    "gender": "F",
+    "age": 32,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1992-08-22",
+    "diagnosis_code": "K25.3",
+    "admission_date": "2024-01-16"
+  },
+  {
+    "patient_id": "P003",
+    "gender": "M",
+    "age": 67,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1957-03-10",
+    "diagnosis_code": "I10",
+    "admission_date": "2024-01-17"
+  },
+  {
+    "patient_id": "P004",
+    "gender": "F",
+    "age": 28,
+    "blood_type": "A",
+    "status": "inactive",
+    "birth_date": "1996-11-30",
+    "diagnosis_code": "J18.9",
+    "admission_date": "2024-01-18"
+  },
+  {
+    "patient_id": "P005",
+    "gender": "M",
+    "age": null,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1985-07-08",
+    "diagnosis_code": "K35.0",
+    "admission_date": "2024-01-19"
+  },
+  {
+    "patient_id": "P006",
+    "gender": "F",
+    "age": 55,
+    "blood_type": "A",
+    "status": "inactive",
+    "birth_date": "1969-02-14",
+    "diagnosis_code": "I10",
+    "admission_date": "2024-01-20"
+  },
+  {
+    "patient_id": "P007",
+    "gender": "M",
+    "age": 41,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1983-09-28",
+    "diagnosis_code": "K25.3",
+    "admission_date": "2024-01-21"
+  },
+  {
+    "patient_id": "P008",
+    "gender": "F",
+    "age": 38,
+    "blood_type": "A",
+    "status": "inactive",
+    "birth_date": "1986-04-03",
+    "diagnosis_code": "J18.9",
+    "admission_date": "2024-01-22"
+  },
+  {
+    "patient_id": "P009",
+    "gender": "M",
+    "age": 62,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1962-12-17",
+    "diagnosis_code": "I10",
+    "admission_date": "2024-01-23"
+  },
+  {
+    "patient_id": "P010",
+    "gender": "F",
+    "age": 29,
+    "blood_type": "A",
+    "status": "active",
+    "birth_date": "1995-08-09",
+    "diagnosis_code": "K35.0",
+    "admission_date": "2024-01-24"
+  }
+]
